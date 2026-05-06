@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Examen Architecture des réseaux informatiques</title>
+    <style>
+        :root {
+            --primary: #1e40af;
+            --success: #16a34a;
+            --error: #dc2626;
+            --bg: #f1f5f9;
+        }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); padding: 20px; color: #1e293b; }
+        .container { max-width: 850px; margin: 0 auto; background: white; padding: 40px; border-radius: 15px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); }
+        h1 { text-align: center; color: var(--primary); font-size: 2rem; margin-bottom: 5px; }
+        .subtitle { text-align: center; color: #64748b; margin-bottom: 30px; font-weight: 500; }
+        
+        /* Styles Identification */
+        .auth-box { text-align: center; padding: 20px; background: #fff; border: 2px solid #e2e8f0; border-radius: 12px; margin-bottom: 20px; }
+        .input-group { margin-bottom: 15px; text-align: left; max-width: 400px; margin: 0 auto 15px; }
+        input { width: 100%; padding: 12px; border: 2px solid #e2e8f0; border-radius: 8px; font-size: 1rem; box-sizing: border-box; }
+        .btn-start { background: var(--primary); color: white; padding: 15px 30px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; width: 100%; max-width: 400px; font-size: 1.1rem; }
+
+        .score-box { 
+            position: sticky; 
+            top: 20px; 
+            background: var(--primary); 
+            color: white; 
+            padding: 20px; 
+            border-radius: 12px; 
+            text-align: center; 
+            z-index: 100; 
+            margin-bottom: 30px;
+            box-shadow: 0 4px 12px rgba(30, 64, 175, 0.3);
+            display: none; /* Masqué jusqu'au démarrage */
+        }
+        .score-value { font-size: 2.5rem; block-size: auto; display: block; font-weight: 800; }
+        .score-detail { font-size: 0.9rem; opacity: 0.9; }
+
+        .question { margin-bottom: 30px; padding: 20px; border: 1px solid #e2e8f0; border-radius: 10px; transition: transform 0.2s; }
+        .question:hover { border-color: #cbd5e1; }
+        .question-text { font-weight: 700; font-size: 1.1rem; margin-bottom: 15px; display: block; }
+        
+        .options { display: grid; gap: 12px; }
+        button { 
+            padding: 12px 18px; 
+            border: 2px solid #f1f5f9; 
+            background: #f8fafc; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            text-align: left; 
+            font-size: 1rem;
+            transition: all 0.2s; 
+        }
+        button:hover:not(:disabled) { background: #eff6ff; border-color: #bfdbfe; color: var(--primary); }
+        
+        .correct { background: var(--success) !important; color: white !important; border-color: var(--success) !important; }
+        .incorrect { background: var(--error) !important; color: white !important; border-color: var(--error) !important; }
+        button:disabled { cursor: default; opacity: 0.8; }
+
+        .progress-bar { height: 8px; background: #e2e8f0; border-radius: 4px; margin-bottom: 20px; overflow: hidden; display: none; }
+        #progress { height: 100%; background: #60a5fa; width: 0%; transition: width 0.3s; }
+
+        #triche-msg { color: var(--error); font-weight: bold; text-align: center; display: none; margin-bottom: 10px; border: 2px solid var(--error); padding: 10px; border-radius: 8px; }
+        #btn-envoyer { background: #0f172a; color: white; padding: 15px; border-radius: 8px; border: none; cursor: pointer; width: 100%; font-weight: bold; display: none; font-size: 1.1rem; margin-top: 20px; }
+    </style>
+</head>
+<body>
+<form action="https://formspree.io/f/xnjwvrkb" method=""POST> 
+<div class="container">
+    <h1>Examen Architecture des réseaux informatiques</h1>
+    <p class="subtitle">Université de SUP'MANAGEMENT - 2025-2026 </p>
+
+    <!-- ÉTAPE 1 : IDENTIFICATION -->
+    <div id="auth-section" class="auth-box">
+        <div class="input-group">
+            <label>Prénom et Nom :</label>
+            <input type="text" id="nom-complet" placeholder="Ex: Yahya Bahini" required>
+        </div>
+        <div class="input-group">
+            <label>Matricule :</label>
+            <input type="text" id="matricule" placeholder="Ex: 2026-SUP-101" required>
+        </div>
+        <button class="btn-start" onclick="demarrerExamen()">Commencer l'examen</button>
+    </div>
+
+    <!-- ÉTAPE 2 : QUIZ -->
+    <div id="triche-msg">⚠️ ALERTE : Vous avez quitté l'onglet ! (Triche enregistrée)</div>
+    
+    <div class="score-box" id="score-ui">
+        <div id="user-info-display" style="font-weight: bold; margin-bottom: 10px; font-size: 1.1rem;"></div>
+        <span class="score-detail">Note actuelle</span>
+        <span class="score-value"><span id="note">00.00</span> / 20</span>
+        <span class="score-detail">(<span id="points">0</span> bonnes réponses sur 80)</span>
+    </div>
+
+    <div class="progress-bar" id="progress-ui"><div id="progress"></div></div>
+
+    <div id="quiz"></div>
+
+    <button id="btn-envoyer" onclick="envoyerResultats()">Terminer et envoyer les résultats</button>
+</div>
+
+<script>
+const FORMSPREE_ID = "xnjwvrkb"; // ID de image_2.png et image_3.png
+let tricheDetectee = 0;
+let bonnesReponses = 0;
+let questionsRepondues = 0;
+
+// Base de données complète des 80 questions (Texte original préservé) [Source 1]
+const questions = [
+    // SÉRIE A (1-40)
+    { q: "Combien d'octets compose une adresse IPv4 ?", a: ["2", "4", "6", "8"], r: 1 },
+    { q: "Quel type d'adresse IP permet de communiquer avec un groupe spécifique d'hôtes ?", a: ["Unicast", "Multicast", "Broadcast", "Anycast"], r: 1 },
+    { q: "Quelle est la plage d'adresses IP privées de classe A ?", a: ["10.0.0.0-10.255.255.255", "172.16.0.0-172.31.255.255", "192.168.1.0-192.168.255.255", "169.254.0.0-169.254.255.255"], r: 0 },
+    { q: "Quel équipement permet de relier plusieurs machines en diffusant les données à tous les ports ?", a: ["Routeur", "Commutateur", "Hub", "Répéteur"], r: 2 },
+    { q: "Quelle topologie utilise un nœud central pour connecter tous les ordinateurs ?", a: ["Étoile", "Anneau", "Bus", "Maillée"], r: 0 },
+    { q: "Quel support de transmission est le moins cher et le plus utilisé en LAN ?", a: ["Paire torsadée", "Câble coaxial", "Fibre optique", "Sans fil"], r: 0 },
+    { q: "Quelle couche du modèle OSI gère l'adressage logique (IP) ?", a: ["Couche 1", "Couche 2", "Couche 3", "Couche 4"], r: 2 },
+    { q: "Quel protocole de niveau 2 utilise le CSMA/CD historiquement ?", a: ["Token Ring", "Ethernet", "WiFi", "PPP"], r: 1 },
+    { q: "Quelle notation représente le masque 255.255.0.0 ?", a: ["/8", "/16", "/24", "/32"], r: 1 },
+    { q: "Quel type de transmission permet un échange bidirectionnel non simultané ?", a: ["Simplex", "Half-duplex", "Full-duplex", "Unidirectionnel"], r: 1 },
+    { q: "Quelle adresse est utilisée pour les tests de boucle locale ?", a: ["127.0.0.1", "192.168.0.1", "10.0.0.1", "0.0.0.0"], r: 0 },
+    { q: "Quel équipement filtre les trames en fonction des adresses MAC ?", a: ["Hub", "Switch", "Routeur", "Répéteur"], r: 1 },
+    { q: "Quelle est la taille minimale du champ de données Ethernet ?", a: ["46 octets", "64 octets", "1500 octets", "1518 octets"], r: 0 },
+    { q: "Quel support est sensible aux interférences électromagnétiques ?", a: ["Fibre optique", "Paire torsadée", "Câble coaxial", "Satellite"], r: 1 },
+    { q: "Quelle méthode d'accès utilise Token Ring ?", a: ["CSMA/CD", "Passage de jeton", "Aloha", "FDMA"], r: 1 },
+    { q: "Quel type de réseau couvre un campus ou un immeuble ?", a: ["PAN", "LAN", "MAN", "WAN"], r: 1 },
+    { q: "Quelle adresse MAC est une adresse multicast ?", a: ["00-00-00-00-00-00", "FF-FF-FF-FF-FF-FF", "01-00-5E-xx-xx-xx", "11-22-33-44-55-66"], r: 2 },
+    { q: "Champ Ethernet pour synchroniser l'horloge ?", a: ["Préambule", "SFD", "Adresse MAC", "FCS"], r: 0 },
+    { q: "Quelle est la formule de la latence totale ?", a: ["Transmission + Propagation", "Propagation + Attente", "Transmission + Propagation + Attente", "Débit seul"], r: 2 },
+    { q: "Classe d'adresse IP réservée au multicast ?", a: ["Classe A", "Classe B", "Classe C", "Classe D"], r: 3 },
+    { q: "Mode sans établissement de connexion ?", a: ["Mode connecté", "Mode non connecté", "Circuit virtuel", "Mode téléphonique"], r: 1 },
+    { q: "Quel connecteur pour le câble coaxial ?", a: ["RJ-45", "BNC", "RJ-11", "LC"], r: 1 },
+    { q: "Plage d'adresses IP de Classe C ?", a: ["0-127", "128-191", "192-223", "224-239"], r: 2 },
+    { q: "Équipement pour lier des réseaux de topologies différentes ?", a: ["Hub", "Pont", "Routeur", "Répéteur"], r: 1 },
+    { q: "Quel support permet plusieurs dizaines de Gbps ?", a: ["Paire torsadée", "Câble coaxial", "Fibre optique", "Liaison satellite"], r: 2 },
+    { q: "Taille maximale des données (payload) Ethernet ?", a: ["46 octets", "1500 octets", "1518 octets", "9000 octets"], r: 1 },
+    { q: "Délai incompressible dans un réseau ?", a: ["Transmission", "Propagation", "Attente", "Traitement"], r: 1 },
+    { q: "Réseau personnel d'environ 1 mètre ?", a: ["LAN", "PAN", "MAN", "WAN"], r: 1 },
+    { q: "Champ Ethernet indiquant le protocole supérieur ?", a: ["Préambule", "Longueur/Type", "Adresse source", "FCS"], r: 1 },
+    { q: "Rôle du masque de sous-réseau ?", a: ["Cacher l'IP", "Identifier réseau et hôte", "Vitesse", "Collisions"], r: 1 },
+    { q: "Vitesse lumière dans la fibre optique ?", a: ["3*10^8 m/s", "2*10^8 m/s", "1*10^8 m/s", "Variable"], r: 1 },
+    { q: "Norme IEEE 802.5 ?", a: ["Ethernet", "Token Ring", "WiFi", "Bluetooth"], r: 1 },
+    { q: "Couche transformant bits en signaux ?", a: ["Réseau", "Liaison", "Physique", "Transport"], r: 2 },
+    { q: "Adresse IP de classe B ?", a: ["10.0.0.1", "172.16.0.1", "192.168.1.1", "224.0.0.1"], r: 1 },
+    { q: "Mode de transmission Talkie-walkie ?", a: ["Simplex", "Half-duplex", "Full-duplex", "Broadcast"], r: 1 },
+    { q: "Éviter les collisions en Ethernet commuté ?", a: ["CSMA/CD", "Jeton", "Full-duplex dédié", "TDMA"], r: 2 },
+    { q: "Séparer les domaines de diffusion ?", a: ["Hub", "Switch", "Routeur", "Pont"], r: 2 },
+    { q: "CIDR de 255.255.0.0 ?", a: ["/8", "/16", "/24", "/32"], r: 1 },
+    { q: "Protocole niveau 2 non fiable ?", a: ["Token Ring", "Ethernet", "HDLC", "TCP"], r: 1 },
+    { q: "Support utilisant des ondes radio ?", a: ["Paire torsadée", "Coaxial", "Fibre", "Sans fil"], r: 3 },
+
+    // SÉRIE B (41-80)
+    { q: "Longueur IPv4 en bits ?", a: ["16", "32", "64", "128"], r: 1 },
+    { q: "Envoyer à TOUS les hôtes du sous-réseau ?", a: ["Unicast", "Multicast", "Broadcast", "Anycast"], r: 2 },
+    { q: "Plage IP privée Classe C ?", a: ["10.x", "172.16.x", "192.168.x.x", "169.254.x"], r: 2 },
+    { q: "Régénère le signal pour la distance ?", a: ["Routeur", "Switch", "Hub", "Répéteur"], r: 3 },
+    { q: "Topologie à câble unique ?", a: ["Étoile", "Anneau", "Bus", "Maillée"], r: 2 },
+    { q: "Débit max coaxial sur 1 km ?", a: ["100 Mbps", "1 Gbps", "10 Mbps", "10 Gbps"], r: 2 },
+    { q: "Couche OSI Physique ?", a: ["1", "2", "3", "4"], r: 0 },
+    { q: "Protocole niveau 2 à jeton ?", a: ["Ethernet", "Token Ring", "WiFi", "PPP"], r: 1 },
+    { q: "CIDR de 255.255.255.0 ?", a: ["/16", "/24", "/32", "/8"], r: 1 },
+    { q: "Transmission bidirectionnelle simultanée ?", a: ["Simplex", "Half-duplex", "Full-duplex", "Unidirectionnel"], r: 2 },
+    { q: "Adresse loopback ?", a: ["127.0.0.1", "192.168.1.1", "10.0.0.1", "0.0.0.0"], r: 0 },
+    { q: "Interconnecter deux réseaux ?", a: ["Hub", "Switch", "Routeur", "Répéteur"], r: 2 },
+    { q: "Taille max trame Ethernet (totale) ?", a: ["64", "512", "1518", "9000"], r: 2 },
+    { q: "Insensible aux interférences EM ?", a: ["Paire torsadée", "Coaxial", "Fibre optique", "Radio"], r: 2 },
+    { q: "Accès Ethernet historique ?", a: ["Token", "CSMA/CD", "TDMA", "FDMA"], r: 1 },
+    { q: "Réseau ville entière ?", a: ["PAN", "LAN", "MAN", "WAN"], r: 2 },
+    { q: "MAC Broadcast ?", a: ["00...", "FF-FF-FF-FF-FF-FF", "11...", "01..."], r: 1 },
+    { q: "Rôle FSC (FCS) ?", a: ["Synchro", "Intégrité", "Adresse", "Priorité"], r: 1 },
+    { q: "Latence de base ?", a: ["Transmission + Propagation", "Propagation + Attente", "Transmission + Attente", "Propagation seule"], r: 0 },
+    { q: "Classe IP binaire 1110 ?", a: ["A", "B", "C", "D"], r: 3 },
+    { q: "Mode nécessitant connexion ?", a: ["Mode connecté", "Non connecté", "Datagramme", "Best-effort"], r: 0 },
+    { q: "Connecteur RJ-45 pour quel support ?", a: ["BNC", "Paire torsadée", "Fibre", "Coaxial"], r: 1 },
+    { q: "Plage IP Classe B ?", a: ["0-127", "128-191", "192-223", "224-239"], r: 1 },
+    { q: "Diffuse à TOUS les ports ?", a: ["Switch", "Routeur", "Hub", "Pont"], r: 2 },
+    { q: "Débit fibre max ?", a: ["1G", "10G", "100G", "Plusieurs centaines G"], r: 3 },
+    { q: "Taille minimale trame Ethernet ?", a: ["46", "64", "512", "1500"], r: 1 },
+    { q: "Temps pour mettre les données sur support ?", a: ["Propagation", "Attente", "Transmission", "Latence"], r: 2 },
+    { q: "Réseau Bluetooth ?", a: ["LAN", "MAN", "PAN", "WAN"], r: 2 },
+    { q: "Champ MAC Destination ?", a: ["Préambule", "SFD", "Type", "Adresse destination"], r: 3 },
+    { q: "Masque : séparer réseau/hôte ?", a: ["Vrai", "Faux", "Seulement IPv6", "Seulement Classe A"], r: 0 },
+    { q: "Vitesse signal câble cuivre ?", a: ["3e8", "2e8", "1e8", "Variable"], r: 1 },
+    { q: "Origine Ethernet ?", a: ["IBM", "Xerox PARC", "Microsoft", "Cisco"], r: 1 },
+    { q: "Rôle couche Physique ?", a: ["Routage", "Commutation", "Transmission bits", "Flux"], r: 2 },
+    { q: "IP Classe A ?", a: ["128.x", "192.x", "10.0.0.1", "224.x"], r: 2 },
+    { q: "Transmission Radio ?", a: ["Simplex", "Half-duplex", "Full-duplex", "Multiplex"], r: 0 },
+    { q: "Accès Token Ring ?", a: ["CSMA", "Passage jeton", "Aloha", "Polling"], r: 1 },
+    { q: "Créer sous-réseaux logiques ?", a: ["Hub", "Switch", "Routeur", "Répéteur"], r: 2 },
+    { q: "CIDR 192.168.10.0/24 ?", a: ["/8", "/16", "/24", "/32"], r: 2 },
+    { q: "Protocole LAN le plus répandu ?", a: ["Token Ring", "Ethernet", "HDLC", "PPP"], r: 1 },
+    { q: "Support utilisant la lumière ?", a: ["Cuivre", "Coaxial", "Fibre optique", "WiFi"], r: 2 }
+];
+
+const quizContainer = document.getElementById('quiz');
+const noteElement = document.getElementById('note');
+const pointsElement = document.getElementById('points');
+const progressElement = document.getElementById('progress');
+
+function demarrerExamen() {
+    const nom = document.getElementById('nom-complet').value;
+    const mat = document.getElementById('matricule').value;
+    if(!nom || !mat) return alert("Veuillez remplir votre nom et matricule !");
+
+    document.getElementById('auth-section').style.display = 'none';
+    document.getElementById('score-ui').style.display = 'block';
+    document.getElementById('progress-ui').style.display = 'block';
+    document.getElementById('user-info-display').innerText = `Étudiant: ${nom} | Matricule: ${mat}`;
+    
+    buildQuiz();
+}
+
+// DETECTION TRICHE
+window.onblur = function() {
+    tricheDetectee++;
+    document.getElementById('triche-msg').style.display = 'block';
+};
+
+function buildQuiz() {
+    questions.forEach((item, index) => {
+        const qDiv = document.createElement('div');
+        qDiv.className = 'question';
+        qDiv.innerHTML = `<span class="question-text">${index + 1}. ${item.q}</span>`;
+        const optionsDiv = document.createElement('div');
+        optionsDiv.className = 'options';
+        item.a.forEach((opt, optIndex) => {
+            const btn = document.createElement('button');
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(btn, index, optIndex);
+            optionsDiv.appendChild(btn);
+        });
+        qDiv.appendChild(optionsDiv);
+        quizContainer.appendChild(qDiv);
+    });
+}
+
+function checkAnswer(selectedBtn, qIndex, optIndex) {
+    const parent = selectedBtn.parentElement;
+    const buttons = parent.querySelectorAll('button');
+    const correctIndex = questions[qIndex].r;
+    questionsRepondues++;
+    
+    if (optIndex === correctIndex) {
+        selectedBtn.classList.add('correct');
+        bonnesReponses++;
+    } else {
+        selectedBtn.classList.add('incorrect');
+        buttons[correctIndex].classList.add('correct');
+        if (bonnesReponses > 0) bonnesReponses -= 1; // Pénalité originale
+    }
+
+    buttons.forEach(b => b.disabled = true);
+    
+    let noteCalculee = (bonnesReponses * 0.25);
+    if (noteCalculee < 0) noteCalculee = 0;
+    
+    noteElement.innerText = noteCalculee.toFixed(2);
+    pointsElement.innerText = bonnesReponses;
+    progressElement.style.width = (questionsRepondues / 80 * 100) + "%";
+
+    if(questionsRepondues === 80) {
+        document.getElementById('btn-envoyer').style.display = 'block';
+    }
+}
+
+function envoyerResultats() {
+    const btn = document.getElementById('btn-envoyer');
+    btn.innerText = "Envoi en cours...";
+    btn.disabled = true;
+
+    const payload = {
+        etudiant: document.getElementById('nom-complet').value,
+        matricule: document.getElementById('matricule').value,
+        score: noteElement.innerText + "/20",
+        bonnes_reponses: bonnesReponses,
+        triches: tricheDetectee,
+        date: new Date().toLocaleString()
+    };
+
+    fetch(`https://formspree.io/f/xnjwvrkb`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    }).then(() => {
+        alert("Résultats envoyés ! Merci.");
+        location.reload();
+    }).catch(() => {
+        alert("Erreur d'envoi. Veuillez vérifier votre connexion.");
+        btn.innerText = "Réessayer l'envoi";
+        btn.disabled = false;
+    });
+}
+</script>
+</form>
+</body>
+</html>
